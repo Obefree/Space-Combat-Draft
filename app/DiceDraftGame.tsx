@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 
 type PlayerId = "A" | "B";
@@ -724,13 +724,13 @@ function confirmDeploymentSelection(state: GameState): GameState {
     });
   }
 
-  return chargeActiveCreature({
+  return {
     ...nextState,
     phase: "battle",
     players,
     deployment: null,
     battle: battleState,
-  });
+  };
 }
 
 function getCreature(players: Record<PlayerId, Player>, creatureId: string | null) {
@@ -1412,7 +1412,7 @@ function startNextRoundOrDeployment(state: GameState): GameState {
     return finishGame(state);
   }
 
-  return chargeActiveCreature({
+  return {
     ...state,
     battle: {
       ...state.battle,
@@ -1423,7 +1423,7 @@ function startNextRoundOrDeployment(state: GameState): GameState {
       selectedTargetId: null,
       log: [`Раунд ${state.battle.round + 1}: очередь инициативы обновлена.`, ...state.battle.log].slice(0, 24),
     },
-  });
+  };
 }
 
 function bothSidesCanContinue(players: Record<PlayerId, Player>) {
@@ -1462,7 +1462,7 @@ function advanceActivation(state: GameState): GameState {
 
   if (queue.length === 0) return startNextRoundOrDeployment({ ...state, battle: { ...state.battle, queue } });
 
-  return chargeActiveCreature({
+  return {
     ...state,
     battle: {
       ...state.battle,
@@ -1472,7 +1472,7 @@ function advanceActivation(state: GameState): GameState {
       selectedTargetId: null,
       log: [`Ход переходит к ${getCreature(state.players, queue[0])?.card.name_ru}.`, ...state.battle.log].slice(0, 24),
     },
-  });
+  };
 }
 
 function formatDiceList(dice: Die[]) {
@@ -1762,16 +1762,34 @@ function HandCardButton({
   );
 }
 
-function ChargeRack({ dice }: { dice: Die[] }) {
+function ChargeRack({
+  dice,
+  interactive,
+  onDieClick,
+}: {
+  dice: Die[];
+  interactive: boolean;
+  onDieClick: (dieId: string) => void;
+}) {
   return (
     <div className="attached chargeRack" aria-label="Заряд корабля">
       <strong>Заряд</strong>
       <span>
         {dice.length
           ? dice.map((die) => (
-              <i className={`die ${die.type}`} key={die.id}>
+              <button
+                className={`die chargeDie ${die.type}`}
+                disabled={!interactive}
+                key={die.id}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onDieClick(die.id);
+                }}
+                title={interactive ? "Вернуть куб в резерв" : "Куб хранится на корабле"}
+                type="button"
+              >
                 {die.value}
-              </i>
+              </button>
             ))
           : "пусто"}
       </span>
@@ -1784,6 +1802,7 @@ function CreatureCard({
   active,
   target,
   canUseAbilities,
+  canManageCharge,
   armed,
   onSelect,
   onAbilityDragStart,
@@ -1791,11 +1810,13 @@ function CreatureCard({
   onAbilityTap,
   onDropAbility,
   onInspect,
+  onChargeDieClick,
 }: {
   creature: Creature;
   active: boolean;
   target: boolean;
   canUseAbilities: boolean;
+  canManageCharge: boolean;
   armed: boolean;
   onSelect: () => void;
   onAbilityDragStart: (ability: Ability) => void;
@@ -1803,6 +1824,7 @@ function CreatureCard({
   onAbilityTap: (ability: Ability) => void;
   onDropAbility: () => void;
   onInspect: () => void;
+  onChargeDieClick: (dieId: string) => void;
 }) {
   const healthPercent = Math.max(0, (creature.hp / creature.card.health) * 100);
   return (
@@ -1830,7 +1852,11 @@ function CreatureCard({
         owner={creature.owner}
         onArtClick={onInspect}
       >
-        <ChargeRack dice={creature.attached} />
+        <ChargeRack
+          dice={creature.attached}
+          interactive={canManageCharge}
+          onDieClick={onChargeDieClick}
+        />
         {creature.card.abilities.map((ability) => {
           const payment = findPayment(creature.attached, ability.cost);
           const ready = canUseAbilities && Boolean(payment);
@@ -2048,8 +2074,8 @@ function RulesGuide() {
           <article>
             <h3>Бой</h3>
             <p>
-              Корабли ходят по инициативе: чем выше значение, тем раньше ход. В начале своей
-              активации корабль забирает подходящие кубы из резерва на свою карту.
+              Корабли ходят по инициативе: чем выше значение, тем раньше ход. Во время своей
+              активации игрок сам переносит нужные кубы из резерва на карту корабля.
             </p>
           </article>
           <article>
@@ -2077,7 +2103,17 @@ function RulesGuide() {
   );
 }
 
-function PlayerPoolPanel({ playerId, dice }: { playerId: PlayerId; dice: Die[] }) {
+function PlayerPoolPanel({
+  playerId,
+  dice,
+  interactive,
+  onDieClick,
+}: {
+  playerId: PlayerId;
+  dice: Die[];
+  interactive: boolean;
+  onDieClick: (dieId: string) => void;
+}) {
   return (
     <div className={`poolGroup playerPool player${playerId}`}>
       <div className="poolGroupHead">
@@ -2092,9 +2128,16 @@ function PlayerPoolPanel({ playerId, dice }: { playerId: PlayerId; dice: Die[] }
               <span>
                 {group.dice.length
                   ? group.dice.map((die) => (
-                      <i className={`die ${die.type}`} key={die.id}>
+                      <button
+                        className={`die poolDieButton ${die.type}`}
+                        disabled={!interactive}
+                        key={die.id}
+                        onClick={() => onDieClick(die.id)}
+                        title={interactive ? "Положить куб на активный корабль" : "Сейчас ход другого игрока"}
+                        type="button"
+                      >
                         {die.value}
-                      </i>
+                      </button>
                     ))
                   : "—"}
               </span>
@@ -2117,6 +2160,8 @@ export function SpaceCombatGame() {
   const [gameScale, setGameScale] = useState(() => readStoredGameScale());
   const [armedAbilityId, setArmedAbilityId] = useState<string | null>(null);
   const [draggedAbilityId, setDraggedAbilityId] = useState<string | null>(null);
+  const [undoActivationState, setUndoActivationState] = useState<GameState | null>(null);
+  const activationStartRef = useRef<GameState | null>(null);
   const [galleryOpen, setGalleryOpen] = useState(false);
   const [inspectedCard, setInspectedCard] = useState<{
     card: CardData;
@@ -2175,10 +2220,22 @@ export function SpaceCombatGame() {
       (ability) => ability.id === (draggedAbilityId ?? armedAbilityId),
     ) ?? null;
 
+  const activationKey = `${state.phase}:${state.battle?.round ?? 0}:${state.battle?.activeCreatureId ?? "none"}`;
+
+  useEffect(() => {
+    activationStartRef.current =
+      state.phase === "battle" && state.battle?.activeCreatureId ? state : null;
+  }, [activationKey]);
+
+  function rememberActivationForUndo() {
+    setUndoActivationState(activationStartRef.current ?? state);
+  }
+
   function restart(seedText = seedInput) {
     if (!cardsLoaded) return;
     setArmedAbilityId(null);
     setDraggedAbilityId(null);
+    setUndoActivationState(null);
     setInspectedCard(null);
     setState(makeRandomBattle(cardsForRulesMode(fullCards, rulesMode), seedText));
     setSeedInput(seedText);
@@ -2198,6 +2255,7 @@ export function SpaceCombatGame() {
     setRulesMode(nextMode);
     setArmedAbilityId(null);
     setDraggedAbilityId(null);
+    setUndoActivationState(null);
     setInspectedCard(null);
     setState(makeRandomBattle(cards, seedInput));
   }
@@ -2223,11 +2281,13 @@ export function SpaceCombatGame() {
   function confirmDeployment() {
     setArmedAbilityId(null);
     setDraggedAbilityId(null);
+    setUndoActivationState(null);
     setState((current) => confirmDeploymentSelection(current));
   }
 
   function activateAbilityOnCreature(creatureId: string) {
     if (!activeAbility) return;
+    rememberActivationForUndo();
     setState(resolveAbility(state, activeAbility, creatureId));
     setArmedAbilityId(null);
     setDraggedAbilityId(null);
@@ -2253,6 +2313,7 @@ export function SpaceCombatGame() {
 
   function skipActive() {
     if (!state.battle || !activeCreature) return;
+    rememberActivationForUndo();
     setArmedAbilityId(null);
     setDraggedAbilityId(null);
     setState(
@@ -2264,6 +2325,62 @@ export function SpaceCombatGame() {
         },
       }),
     );
+  }
+
+  function movePoolDieToActive(dieId: string) {
+    if (!state.battle || !activeCreature || state.phase !== "battle") return;
+    const playerId = activeCreature.owner;
+    const die = state.battle.pools[playerId].find((candidate) => candidate.id === dieId);
+    if (!die) return;
+
+    rememberActivationForUndo();
+    const pools = clonePools(state.battle.pools);
+    pools[playerId] = pools[playerId].filter((candidate) => candidate.id !== dieId);
+    const players = addDiceToCreature(clonePlayers(state.players), activeCreature.id, [die]);
+    setArmedAbilityId(null);
+    setDraggedAbilityId(null);
+    setState({
+      ...state,
+      players,
+      battle: {
+        ...state.battle,
+        pools,
+        log: [`${activeCreature.card.name_ru} кладёт ${DIE_META[die.type].icon}${die.value} на заряд.`, ...state.battle.log].slice(0, 24),
+      },
+    });
+  }
+
+  function returnChargeDieToPool(dieId: string) {
+    if (!state.battle || !activeCreature || state.phase !== "battle") return;
+    const die = activeCreature.attached.find((candidate) => candidate.id === dieId);
+    if (!die) return;
+
+    rememberActivationForUndo();
+    const pools = clonePools(state.battle.pools);
+    pools[activeCreature.owner].push(die);
+    const players = updateCreature(state.players, activeCreature.id, (creature) => ({
+      ...creature,
+      attached: creature.attached.filter((candidate) => candidate.id !== dieId),
+    }));
+    setArmedAbilityId(null);
+    setDraggedAbilityId(null);
+    setState({
+      ...state,
+      players,
+      battle: {
+        ...state.battle,
+        pools,
+        log: [`${DIE_META[die.type].icon}${die.value} возвращён с ${activeCreature.card.name_ru} в резерв.`, ...state.battle.log].slice(0, 24),
+      },
+    });
+  }
+
+  function undoActivation() {
+    if (!undoActivationState) return;
+    setState(undoActivationState);
+    setUndoActivationState(null);
+    setArmedAbilityId(null);
+    setDraggedAbilityId(null);
   }
 
   const deploymentPlayer = state.deployment
@@ -2459,16 +2576,26 @@ export function SpaceCombatGame() {
             <div className="pool">
               <p>Резерв кубов игроков</p>
               <div className="poolGroups">
-                <PlayerPoolPanel dice={state.battle.pools.A} playerId="A" />
-                <PlayerPoolPanel dice={state.battle.pools.B} playerId="B" />
+                <PlayerPoolPanel
+                  dice={state.battle.pools.A}
+                  interactive={state.phase === "battle" && activeCreature?.owner === "A"}
+                  onDieClick={movePoolDieToActive}
+                  playerId="A"
+                />
+                <PlayerPoolPanel
+                  dice={state.battle.pools.B}
+                  interactive={state.phase === "battle" && activeCreature?.owner === "B"}
+                  onDieClick={movePoolDieToActive}
+                  playerId="B"
+                />
                 <div className="poolGroup magic">
                   <div className="poolGroupHead">
                     <strong>Правило</strong>
                     <span>{OPENING_CARDS_PER_PLAYER}+{REINFORCEMENT_ROUNDS}×{REINFORCEMENTS_PER_ROUND}</span>
                   </div>
                   <span className="muted">
-                    Корабль при выходе бросает напечатанные кубы в резерв, а при активации
-                    забирает подходящие кубы на свою карту.
+                    Во время активации нажимай на кубы своего резерва, чтобы положить их на
+                    активный корабль. Куб на карте можно нажать повторно и вернуть назад.
                   </span>
                 </div>
               </div>
@@ -2477,11 +2604,9 @@ export function SpaceCombatGame() {
             {activeCreature && state.phase === "battle" ? (
               <div className="actionBox">
                 <p>
-                  {state.battle.needsDie
-                    ? "Кубы уже находятся на заряде активного корабля."
-                    : activeAbility
+                  {activeAbility
                       ? `Выбрана «${activeAbility.name_ru}». Перетащи её на карту или тапни по цели.`
-                      : "Готовые способности видны на активном корабле, если на его заряде хватает кубов. Одна способность завершает активацию корабля до следующего раунда."}
+                      : "Нажми на кубы своего резерва, чтобы зарядить активный корабль. Готовая способность завершает его активацию."}
                 </p>
                 <div className="abilityActions">
                   <button type="button" className="secondary" onClick={skipActive}>
@@ -2497,6 +2622,15 @@ export function SpaceCombatGame() {
                     }}
                   >
                     отменить способность
+                  </button>
+                  <button
+                    type="button"
+                    className="secondary undoActivationButton"
+                    disabled={!undoActivationState}
+                    onClick={undoActivation}
+                    title="Вернуть состояние на начало последней изменённой активации"
+                  >
+                    ↶ откатить активацию
                   </button>
                 </div>
                 <p className="hint">
@@ -2524,6 +2658,7 @@ export function SpaceCombatGame() {
                               creature.id === state.battle?.activeCreatureId &&
                               !state.battle.needsDie
                             }
+                            canManageCharge={creature.id === state.battle?.activeCreatureId}
                             creature={creature}
                             active={creature.id === state.battle?.activeCreatureId}
                             target={creature.id === state.battle?.selectedTargetId}
@@ -2535,6 +2670,7 @@ export function SpaceCombatGame() {
                             onAbilityTap={armAbility}
                             onDropAbility={() => activateAbilityOnCreature(creature.id)}
                             onInspect={() => inspectCard(creature.card, creature.owner)}
+                            onChargeDieClick={returnChargeDieToPool}
                             onSelect={() => {
                               if (activeAbility) activateAbilityOnCreature(creature.id);
                               else setTarget(creature.id);
@@ -2554,6 +2690,7 @@ export function SpaceCombatGame() {
                               creature.id === state.battle?.activeCreatureId &&
                               !state.battle.needsDie
                             }
+                            canManageCharge={creature.id === state.battle?.activeCreatureId}
                             creature={creature}
                             active={creature.id === state.battle?.activeCreatureId}
                             target={creature.id === state.battle?.selectedTargetId}
@@ -2565,6 +2702,7 @@ export function SpaceCombatGame() {
                             onAbilityTap={armAbility}
                             onDropAbility={() => activateAbilityOnCreature(creature.id)}
                             onInspect={() => inspectCard(creature.card, creature.owner)}
+                            onChargeDieClick={returnChargeDieToPool}
                             onSelect={() => {
                               if (activeAbility) activateAbilityOnCreature(creature.id);
                               else setTarget(creature.id);
