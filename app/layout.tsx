@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import "./combat-console.css";
 
 export const metadata: Metadata = {
   title: "Space Combat Draft — боевой прототип",
@@ -27,8 +28,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
-  themeColor: "#15121d",
+  themeColor: "#080e17",
 };
 
 export default function RootLayout({

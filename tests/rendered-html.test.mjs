@@ -46,45 +46,44 @@ test("keeps the space combat rules encoded in source", async () => {
     new URL("../app/DiceDraftGame.tsx", import.meta.url),
     "utf8",
   );
+  const engine = await readFile(new URL("../app/combat-engine.ts", import.meta.url), "utf8");
+  const gameSource = source + engine;
 
-  assert.match(source, /const PLAYER_DECK_SIZE = 10;/);
-  assert.match(source, /const OPENING_CARDS_PER_PLAYER = 3;/);
-  assert.match(source, /const REINFORCEMENT_ROUNDS = 2;/);
-  assert.match(source, /const REINFORCEMENTS_PER_ROUND = 1;/);
-  assert.match(source, /const BATTLE_HAND_SIZE = 6;/);
-  assert.match(source, /const SPACE_CARD_ART_BY_ID: Partial<Record<string, string>> = {/);
-  assert.match(source, /type SpaceCardTheme = Partial/);
-  assert.match(source, /const SPACE_CARD_THEME_BY_ID: Record<string, SpaceCardTheme>/);
-  assert.match(source, /const SYMMETRIC_DECK_CARD_IDS = \[/);
-  assert.match(source, /function makeRandomBattle\(cards: CardData\[\], seedText: string\): GameState/);
-  assert.match(source, /hand: deckA\.slice\(0, BATTLE_HAND_SIZE\)/);
-  assert.match(source, /hand: deckB\.slice\(0, BATTLE_HAND_SIZE\)/);
-  assert.match(source, /function confirmDeploymentSelection\(state: GameState\): GameState/);
-  assert.match(source, /function movePoolDieToActive\(dieId: string\)/);
-  assert.match(source, /function returnChargeDieToPool\(dieId: string\)/);
-  assert.match(source, /function undoActivation\(\)/);
-  assert.match(source, /findPayment\(actor\.attached, ability\.cost\)/);
-  assert.match(source, /creature\.attached, ability\.cost/);
-  assert.match(source, /function ChargeRack/);
-  assert.match(source, /phase: "deploy_select"/);
-  assert.match(source, /function HandsOverview/);
-  assert.match(source, /function CardInspectModal/);
-  assert.match(source, /function CardGalleryModal/);
-  assert.match(source, /pools: Record<PlayerId, Die\[]>;/);
-  assert.match(source, /deployOneCreature\(nextState, playerId, card, pools\)/);
-  assert.match(source, /return advanceActivation\(resolvedState\);/);
-  assert.doesNotMatch(source, /needsDie:\s*true/);
-  assert.doesNotMatch(source, /type Phase = "loading" \| "draft"/);
-  assert.doesNotMatch(source, /deck_select/);
-  assert.doesNotMatch(source, /selectedIds\.length !== 8/);
-  assert.doesNotMatch(source, /личные кубы на каждой карте/);
+  assert.match(gameSource, /const PLAYER_DECK_SIZE = 10;/);
+  assert.match(gameSource, /const OPENING_CARDS_PER_PLAYER = 3;/);
+  assert.match(gameSource, /const REINFORCEMENT_ROUNDS = 2;/);
+  assert.match(gameSource, /const REINFORCEMENTS_PER_ROUND = 1;/);
+  assert.match(gameSource, /const BATTLE_HAND_SIZE = 6;/);
+  assert.match(gameSource, /const SPACE_CARD_ART_BY_ID: Partial<Record<string, string>> = {/);
+  assert.match(gameSource, /type SpaceCardTheme = Partial/);
+  assert.match(gameSource, /const SPACE_CARD_THEME_BY_ID: Record<string, SpaceCardTheme>/);
+  assert.match(gameSource, /const SYMMETRIC_DECK_CARD_IDS = \[/);
+  assert.match(gameSource, /function makeRandomBattle\(cards: CardData\[\], seedText: string\): GameState/);
+  assert.match(gameSource, /hand: deckA\.slice\(0, BATTLE_HAND_SIZE\)/);
+  assert.match(gameSource, /hand: deckB\.slice\(0, BATTLE_HAND_SIZE\)/);
+  assert.match(gameSource, /function confirmDeploymentSelection\(state: GameState\): GameState/);
+  assert.match(gameSource, /function movePoolDieToActive\(dieId: string\)/);
+  assert.match(gameSource, /function returnChargeDieToPool\(dieId: string\)/);
+  assert.match(gameSource, /function undoActivation\(\)/);
+  assert.match(gameSource, /findPayment\(actor\.attached, ability\.cost\)/);
+  assert.match(gameSource, /activeCreature\.attached, ability\.cost/);
+  assert.match(gameSource, /function ChargeRack/);
+  assert.match(gameSource, /phase: "deploy_select"/);
+  assert.match(gameSource, /function HandsOverview/);
+  assert.match(gameSource, /function CardInspectModal/);
+  assert.match(gameSource, /function CardGalleryModal/);
+  assert.match(gameSource, /pools: Record<PlayerId, Die\[]>;/);
+  assert.match(gameSource, /deployOneCreature\(nextState, playerId, card, pools\)/);
+  assert.match(gameSource, /return advanceActivation\(resolvedState\);/);
+  assert.doesNotMatch(gameSource, /needsDie:\s*true/);
+  assert.doesNotMatch(gameSource, /type Phase = "loading" \| "draft"/);
+  assert.doesNotMatch(gameSource, /deck_select/);
+  assert.doesNotMatch(gameSource, /selectedIds\.length !== 8/);
+  assert.doesNotMatch(gameSource, /личные кубы на каждой карте/);
 });
 
 test("uses space-themed names and abilities instead of legacy card flavor", async () => {
-  const source = await readFile(
-    new URL("../app/DiceDraftGame.tsx", import.meta.url),
-    "utf8",
-  );
+  const gameSource = await readFile(new URL("../app/combat-engine.ts", import.meta.url), "utf8");
 
   for (const text of [
     "Перехватчик «Клинок»",
@@ -104,17 +103,17 @@ test("uses space-themed names and abilities instead of legacy card flavor", asyn
     "Импульс реактора",
     "Короткий залп",
   ]) {
-    assert.match(source, new RegExp(text));
+    assert.match(gameSource, new RegExp(text));
   }
 
-  assert.match(source, /steal_enemy_die/);
-  assert.match(source, /gain_die/);
-  assert.match(source, /damage_all_enemies/);
-  assert.match(source, /const themedCards = cards\.map\(applySpaceTheme\);/);
-  assert.doesNotMatch(source, /id: `\$\{card\.id\}__light`/);
-  assert.doesNotMatch(source, /Простая защита/);
-  assert.doesNotMatch(source, /Простая искра/);
-  assert.doesNotMatch(source, /Простой удар/);
+  assert.match(gameSource, /steal_enemy_die/);
+  assert.match(gameSource, /gain_die/);
+  assert.match(gameSource, /damage_all_enemies/);
+  assert.match(gameSource, /const themedCards = cards\.map\(applySpaceTheme\);/);
+  assert.doesNotMatch(gameSource, /id: `\$\{card\.id\}__light`/);
+  assert.doesNotMatch(gameSource, /Простая защита/);
+  assert.doesNotMatch(gameSource, /Простая искра/);
+  assert.doesNotMatch(gameSource, /Простой удар/);
 });
 
 test("has generated space art for each symmetric battle card", async () => {

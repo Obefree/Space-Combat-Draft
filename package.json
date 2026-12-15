@@ -9,7 +9,9 @@
     "dev": "vinext dev",
     "build": "vinext build",
     "start": "vinext start",
-    "test": "npm run build && node --test tests/rendered-html.test.mjs",
+    "test": "npm run build && node --experimental-strip-types --test tests/rendered-html.test.mjs tests/combat-engine.test.mjs",
+    "simulate": "node --experimental-strip-types scripts/simulate-combat.mjs",
+    "simulate:lab": "node --experimental-strip-types scripts/simulate-fleet-lab.mjs",
     "lint": "eslint . --ignore-pattern dist --ignore-pattern .next",
     "db:generate": "drizzle-kit generate"
   },

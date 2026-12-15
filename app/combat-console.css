@@ -1,0 +1,585 @@
+/* Orbital command interface */
+:root {
+  --bg: #080e17;
+}
+
+body:has(.combatConsole) {
+  background: radial-gradient(ellipse at 50% 0, #14273b, #080e17 55%);
+  color: #e7f1fa;
+}
+
+body:has(.combatConsole)::before { display: none; }
+
+.combatConsole {
+  --muted: #9cb2c7;
+  --line: #2a435b;
+  --gold: #7fdfff;
+  --team: #77dfff;
+  width: min(1500px, 100%);
+  margin: auto;
+  padding: 0 clamp(12px, 3.2vw, 48px) 32px;
+}
+
+.combatConsole .playerA { --team: #77dfff; }
+.combatConsole .playerB { --team: #ffad7a; }
+
+.consoleHeader, .consoleIdentity, .consoleTools, .launchHead, .launchFooter,
+.stageHeading, .commandHeading, .commandFooter, .battleTelemetry {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.consoleHeader, .launchHead, .launchFooter, .stageHeading, .battleTelemetry {
+  justify-content: space-between;
+}
+
+.consoleHeader { min-height: 76px; }
+.consoleIdentity h1 { margin: 1px 0 0; font-size: clamp(1.15rem, 2.6vw, 1.65rem); line-height: 1.1; font-weight: 800; }
+.consoleMark, .fleetBadge {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border: 1px solid color-mix(in srgb, var(--team), transparent 50%);
+  border-radius: 8px 2px;
+  color: var(--team);
+  background: color-mix(in srgb, var(--team) 12%, #09131f);
+  box-shadow: inset 0 0 14px #ffffff12;
+  font: 800 1rem ui-monospace, monospace;
+}
+.consoleMark { font-size: 24px; }
+.consoleLabel {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.69rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.consoleTools { flex-wrap: wrap; justify-content: end; gap: 7px; }
+.consoleTools .fleetLabLink {
+  padding: 8px 12px;
+  border: 1px solid #77dfff;
+  border-radius: 6px;
+  background: #15344a;
+  color: #c2f0ff;
+  font-size: .8rem;
+  font-weight: 800;
+}
+.consoleTools > button, .consoleSettings summary, .consoleSettingsBody button,
+.launchHead button, .commandFooter button, .battleTelemetry > button {
+  min-height: 38px;
+  padding: 8px 12px;
+  border: 1px solid #36516a;
+  border-radius: 6px;
+  background: linear-gradient(#182a3b, #101c2b);
+  color: #e5f2ff;
+  font-size: 0.8rem;
+  font-weight: 750;
+}
+.consoleSettings { position: relative; z-index: 12; }
+.consoleSettings summary { cursor: pointer; list-style: none; }
+.consoleSettings summary::-webkit-details-marker { display: none; }
+.consoleSettingsBody {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: min(240px, 85vw);
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #101d2b;
+  box-shadow: 0 16px 32px #0009;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.consoleSettingsBody input:not([type="range"]) { padding: 8px; border: 1px solid var(--line); border-radius: 5px; color: #fff; }
+.consoleScale { display: grid; gap: 4px; }
+.consoleScale input { width: 100%; accent-color: var(--team); }
+
+.launchBay, .combatStage {
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  border: 1px solid #304961;
+  border-radius: 15px;
+  background: linear-gradient(110deg, #08152255, #07111e33), url("/card-art/space/orbital-sector.jpg") center 22% / cover #0b1724;
+  box-shadow: 0 18px 48px #0005, inset 0 1px #8fb7d02b;
+}
+.launchBay::before, .combatStage::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at center, transparent 30%, #040a1255 85%),
+    repeating-linear-gradient(0deg, #71a8cd10 0 1px, transparent 1px 50px),
+    repeating-linear-gradient(90deg, #71a8cd10 0 1px, transparent 1px 50px);
+  mask-image: linear-gradient(transparent, black 24%, black 85%, transparent);
+  pointer-events: none;
+}
+
+.launchBay { padding: clamp(18px, 3.3vw, 48px); }
+.launchHead { align-items: end; margin-bottom: 28px; }
+.launchHead h2, .stageHeading h2 { margin: 3px 0 0; font-weight: 850; letter-spacing: -0.045em; line-height: 1.02; }
+.launchHead h2 { max-width: 670px; font-size: clamp(2.15rem, 5vw, 4.6rem); }
+.launchHead p:not(.consoleLabel), .launchFooter p { margin: 12px 0 0; color: #bdcfe0; font-size: 0.9rem; }
+.launchHead .demoButton {
+  flex: none;
+  min-height: 45px;
+  border-color: #6da7c7;
+  background: linear-gradient(150deg, #1d4157, #102536);
+  color: #b8ecff;
+}
+.demoButton span { margin-right: 5px; }
+.launchSelection {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 12px;
+  font-size: 0.85rem;
+}
+.launchSelection > span:last-child { color: var(--team); margin-left: auto; }
+.launchCards {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: clamp(8px, 1.1vw, 16px);
+}
+.launchCard, .fleetCard { position: relative; min-width: 0; }
+.launchCard {
+  border: 1px solid #50718b;
+  border-radius: 9px;
+  background: #172535;
+  box-shadow: 0 4px #162638, 0 6px #070d17, 0 14px 19px #0007;
+  transition: border-color 160ms, box-shadow 160ms, outline-color 160ms;
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+}
+.launchCard:has(.handChoiceCard:hover:not(:disabled)) { border-color: var(--team); }
+.launchCard:has(.handChoiceCard[aria-pressed="true"]) {
+  border-color: #ffe092;
+  outline-color: #ffe092;
+  box-shadow: 0 0 20px #ffcd6066, 0 6px #050d17;
+}
+.launchCards .launchCard .handChoiceCard {
+  display: block;
+  width: 100%;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 8px 8px 0 0;
+  background: #172535;
+  color: #fff;
+  transform: none;
+  outline: none;
+  box-shadow: none;
+}
+.launchCard:has(.handChoiceCard:focus-visible) { outline-color: #b1eaff; }
+.launchCards .handChoiceCard .frameHero { aspect-ratio: 3 / 4; min-height: 154px; height: auto; }
+.launchCards .handChoiceCard .frameArt { inset: 0; border: 0; border-radius: 8px 8px 0 0; }
+.launchCards .frameOwner { display: none; }
+.launchCards .frameDiceRail { width: 37px; padding: 3px; gap: 3px; }
+.launchCards .frameDiceBadge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 22px;
+}
+.launchCards .handChoiceCard .frameTitle {
+  inset: auto 8px 29px;
+  justify-items: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  backdrop-filter: none;
+  text-align: left;
+}
+.launchCards .frameTitle strong { font-weight: 780; }
+.launchCards .frameTitle small { color: #b8dcf0; }
+.launchCards .handChoiceCard .frameHp {
+  left: 8px;
+  bottom: 6px;
+  width: auto;
+  height: 19px;
+  padding: 0 6px;
+  transform: none;
+  border: 1px solid #53758d;
+  border-radius: 4px;
+  background: #101f2f;
+  box-shadow: none;
+}
+.launchCards .frameHp span { color: #e5f3ff; }
+.launchFooter { margin-top: 27px; }
+.launchFooter p { margin: 0; }
+.combatConsole .primaryCommand {
+  min-height: 40px;
+  padding: 9px 16px;
+  border: 1px solid #a1eaff;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #a3ecff, #57badf);
+  box-shadow: 0 3px #326b83, 0 6px 14px #010a1399;
+  color: #071929;
+  font-size: 0.84rem;
+  font-weight: 850;
+}
+
+.combatView { zoom: var(--game-scale); }
+.stageHeading { padding: 14px 23px 0; align-items: start; }
+.stageHeading h2 { font-size: clamp(1.65rem, 3vw, 2.9rem); }
+.roundReadout {
+  display: grid;
+  justify-items: end;
+  padding: 6px 12px;
+  border-right: 2px solid #80dbff;
+  color: var(--muted);
+  background: linear-gradient(90deg, transparent, #5ab8e521);
+  font-size: 0.75rem;
+}
+.roundReadout strong { color: #c5efff; font: 800 1.8rem/1 ui-monospace, monospace; }
+
+.fleetRows { display: grid; gap: 9px; padding: 12px 23px 17px; }
+.fleetRow {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(78px, 116px) minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px 10px;
+}
+.fleetRow::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 12% 0 0;
+  transform: perspective(480px) rotateX(25deg);
+  border: 1px solid color-mix(in srgb, var(--team) 34%, transparent);
+  border-radius: 10px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--team) 15%, #07101caa), #121e2b44);
+  box-shadow: 0 4px #101b28, 0 8px 18px #0007, inset 0 0 24px color-mix(in srgb, var(--team) 11%, transparent);
+}
+.fleetInfo { display: grid; gap: 4px; align-content: center; }
+.fleetInfo strong { font-size: 0.88rem; color: var(--team); }
+.fleetInfo small { color: #bdcfe0; font: 650 0.72rem ui-monospace, monospace; }
+.fleetCards {
+  display: flex;
+  justify-content: center;
+  gap: clamp(6px, 1.35vw, 18px);
+  padding-right: min(9vw, 116px);
+}
+.fleetCard {
+  flex: 0 1 179px;
+  border: 1px solid color-mix(in srgb, var(--team) 39%, #172536);
+  border-radius: 7px;
+  background: #091521;
+  box-shadow: 0 4px #203447, 0 6px #040a13, 0 12px 17px #0008;
+  transition: transform 150ms, border-color 150ms, box-shadow 150ms;
+}
+.fleetCard.active {
+  transform: translateY(-3px);
+  border-color: var(--team);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--team) 32%, transparent), 0 4px #284155, 0 10px 28px color-mix(in srgb, var(--team) 30%, #0009);
+}
+.fleetCard.target, .fleetCard.armedTarget:has(.targetShip:hover) { outline: 2px solid #ffd879; outline-offset: 2px; }
+.fleetCard.dead .frameHero { filter: grayscale(1) brightness(0.45); }
+.fleetCard.dead .fleetCardStatus { color: #adb9c5; }
+.fleetCard .cardFrame { display: block; min-height: 0; }
+.fleetCard .cardFrame.compact .frameHero { width: 100%; height: auto; min-height: 94px; aspect-ratio: 1.7; }
+.fleetCard .frameArt { inset: 0; border: 0; border-radius: 6px 6px 0 0; }
+.fleetCard .frameArt img { object-position: 50% 39%; }
+.fleetCard .frameArt::after, .launchCard .frameArt::after {
+  background: linear-gradient(180deg, #06111c38, transparent 36%, #06111c85 66%, #06111cf5 100%);
+}
+.fleetCard .frameDiceRail { display: none; }
+.fleetCard .frameStats { top: 5px; left: 5px; right: auto; grid-auto-flow: column; gap: 3px; }
+.fleetCard .frameStat { min-width: 23px; min-height: 17px; padding: 1px 4px; font-size: 0.65rem; }
+.fleetCard .frameOwner { display: none; }
+.fleetCard .frameTitle {
+  inset: auto 5px 19px;
+  padding: 3px 0;
+  justify-items: start;
+  background: none;
+  backdrop-filter: none;
+  border: 0;
+  text-align: left;
+}
+.fleetCard .frameTitle strong { font-size: clamp(0.67rem, 1.15vw, 0.85rem); line-height: 1.12; overflow-wrap: anywhere; }
+.fleetCard .frameTitle small { display: none; }
+.fleetCard .frameHp {
+  inset: auto 5px 4px;
+  width: auto;
+  height: 13px;
+  transform: none;
+  border: 1px solid #5c778b;
+  border-radius: 3px;
+  background: #08121c;
+  box-shadow: none;
+}
+.fleetCard .frameHp span { color: #fff; font-size: 0.61rem; padding: 0 3px; }
+.fleetCard .frameHp i { background: linear-gradient(90deg, #243e50, color-mix(in srgb, var(--team) 58%, #162332)); transition: width 200ms; }
+.fleetCardStatus {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 4px 6px;
+  border-top: 1px solid #30445a;
+  color: #bed3e6;
+  font-size: 0.65rem;
+}
+.fleetCard.active .fleetCardStatus { background: var(--team); color: #092032; }
+.targetShip {
+  position: absolute;
+  z-index: 7;
+  inset: 0;
+  width: 100%;
+  border-radius: inherit;
+  border: 0;
+  background: transparent;
+}
+.inspectShip {
+  position: absolute;
+  z-index: 8;
+  top: 5px;
+  right: 5px;
+  width: 28px;
+  min-height: 28px;
+  border: 1px solid #94b8d276;
+  border-radius: 5px;
+  background: #0a182ce8;
+  color: #d3edff;
+  line-height: 1;
+}
+.launchCard .inspectShip { top: 7px; right: 47px; }
+.inspectShip:hover, .consoleTools button:hover:not(:disabled), .commandFooter button:hover:not(:disabled) { filter: brightness(1.22); }
+
+.cardAbilityRules {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: #d7e6f4;
+}
+.cardAbilityRules li {
+  padding: 7px 8px;
+  border-top: 1px solid #31495e;
+  overflow-wrap: anywhere;
+}
+.cardAbilityRules strong { display: block; font-size: 0.79rem; line-height: 1.2; }
+.cardAbilityRules p { margin: 3px 0 0; color: #bed1e2; font-size: 0.73rem; line-height: 1.32; }
+.shortRules li { padding: 4px 5px; }
+.shortRules strong { font-size: 0.67rem; }
+.cardAbilitySummary { display: flex; align-items: center; flex-wrap: wrap; gap: 3px 5px; margin-top: 2px; }
+.cardAbilitySummary small { color: #c8e5ff; font-size: 0.63rem; font-weight: 750; }
+.cardAbilitySummary .impactBadge { padding: 1px 4px; font-size: 0.58rem; }
+
+.turnRibbon {
+  grid-row: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 7px 14px;
+  min-height: 39px;
+  border-block: 1px solid #6f9bb040;
+  background: linear-gradient(90deg, transparent, #13253bd9 28% 72%, transparent);
+}
+.turnTokens { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; }
+.turnTokens > strong { font-size: 0.82rem; }
+.turnToken {
+  min-height: 27px;
+  padding: 2px 7px;
+  border: 1px solid #38516a;
+  border-radius: 4px;
+  background: #0d1928;
+  color: var(--team);
+  font: 750 0.73rem ui-monospace, monospace;
+}
+.turnToken[aria-current] { border-color: var(--team); background: var(--team); color: #071725; }
+
+.combatControls {
+  display: grid;
+  grid-template-columns: minmax(155px, 1fr) minmax(0, 2.3fr) minmax(155px, 1fr);
+  gap: 10px;
+  margin-top: 12px;
+  align-items: start;
+}
+.combatControls > .playerPool.playerA { grid-column: 1; grid-row: 1; }
+.combatControls > .playerPool.playerB { grid-column: 3; grid-row: 1; }
+.commandDeck, .combatControls .playerPool {
+  border: 1px solid #2b455d;
+  border-radius: 10px;
+  background: linear-gradient(145deg, #172839, #101b29);
+  box-shadow: inset 0 1px #c9e5ff19, 0 8px 20px #0004;
+  padding: 12px;
+}
+.commandDeck { grid-column: 2; border-top: 2px solid var(--team); }
+.commandHeading h3 { margin: 0; font-size: 1.08rem; font-weight: 800; }
+.commandHeading { gap: 9px; margin-bottom: 9px; }
+.commandHeading .fleetBadge { width: 32px; height: 32px; }
+.commandFlow { display: grid; grid-template-columns: minmax(95px, 0.72fr) minmax(0, 1.6fr); gap: 9px; }
+.commandFlow .consoleLabel { margin-bottom: 5px; font-size: 0.62rem; }
+.commandCharge .chargeRack {
+  display: block;
+  min-height: 48px;
+  margin: 0;
+  padding: 6px;
+  border: 1px dashed #58718a;
+  border-radius: 6px;
+  background: #081521;
+}
+.commandCharge .chargeRack > strong { display: none; }
+.commandCharge .chargeRack > span { justify-content: start; gap: 7px; color: var(--muted); }
+.commandAbility {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 7px;
+  min-height: 43px;
+  margin-bottom: 4px;
+  padding: 5px 8px;
+  text-align: left;
+  border: 1px solid #3c5670;
+  border-radius: 6px;
+  background: #0e1b2b;
+  color: #eaf5ff;
+}
+.commandAbility:disabled { opacity: 0.76; }
+.commandAbility b, .commandAbility small { display: block; }
+.commandAbility b { font-size: 0.8rem; }
+.commandAbility small { color: #b4c8da; font-size: 0.67rem; }
+.commandAbilityCost { color: #c8e5ff; font-size: 0.69rem; text-align: right; }
+.commandAbilityRule, .commandPayment { grid-column: 1 / -1; font-size: 0.73rem; line-height: 1.3; }
+.commandAbilityRule { color: #d3e0ed; font-weight: 500; }
+.commandPayment { color: #ffe092; }
+.commandAbility.ready { border-color: var(--team); background: linear-gradient(90deg, #214353, #132334); }
+.commandAbility[aria-pressed="true"] { outline: 2px solid #ffdb85; outline-offset: 1px; }
+.commandHint, .chargeHelp { color: #b9cfe1; margin: 5px 0 8px; font-size: 0.75rem; }
+.commandFooter { justify-content: flex-end; flex-wrap: wrap; gap: 6px; }
+.commandFooter .primaryCommand { min-height: 36px; }
+.combatControls .playerPool:has(.poolDieButton:enabled) { border-top: 2px solid var(--team); }
+.combatControls .poolGroupHead { color: var(--team); margin-bottom: 9px; }
+.combatControls .poolGroupHead strong { color: var(--team); }
+.combatControls .poolGroupDice { display: grid; gap: 6px; }
+.combatControls .poolTypeLine { padding: 2px 0 4px; border-bottom: 1px solid #293c50; }
+.combatControls .poolTypeLine > span { gap: 8px; }
+
+.combatConsole .die {
+  --die-light: #ffac94;
+  --die-front: #a7463d;
+  --die-edge: #57241f;
+  position: relative;
+  flex: none;
+  width: 32px;
+  min-width: 32px;
+  height: 30px;
+  min-height: 30px;
+  margin-bottom: 4px;
+  padding: 0;
+  border: 1px solid var(--die-light);
+  border-radius: 6px;
+  background: linear-gradient(148deg, var(--die-front) 12%, var(--die-edge) 93%);
+  box-shadow: inset 1px 1px #ffffff40, 0 4px var(--die-edge), 0 6px 7px #0008;
+  color: #fff;
+  text-shadow: 0 1px 3px #000;
+}
+.combatConsole .die::before,
+.combatConsole .die::after {
+  position: absolute;
+  content: "";
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.combatConsole .die::before {
+  background: linear-gradient(100deg, var(--die-light), var(--die-front));
+  clip-path: polygon(0 0, 100% 0, 83% 17%, 7% 17%);
+}
+.combatConsole .die::after {
+  background: linear-gradient(var(--die-front), var(--die-edge));
+  clip-path: polygon(100% 0, 100% 100%, 83% 86%, 83% 17%);
+}
+.combatConsole .die.defense { --die-light: #93e6ff; --die-front: #356d91; --die-edge: #153750; }
+.combatConsole .die.magic { --die-light: #d5b5ff; --die-front: #76569a; --die-edge: #38294d; }
+.combatConsole .die:enabled:hover { transform: translateY(-3px); border-color: #fff; }
+.combatConsole .die.willSpend { outline: 2px solid #ffe092; outline-offset: 2px; }
+.combatConsole .die:disabled { opacity: 0.66; }
+.combatConsole .dieFace { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; gap: 2px; padding: 0 3px 0 0; color: #fff; font: 800 0.85rem ui-monospace, monospace; }
+.dieFace i { font-style: normal; font-size: 0.63rem; }
+
+.impactFloat {
+  position: absolute;
+  z-index: 9;
+  top: 18%;
+  left: 50%;
+  translate: -50% 0;
+  padding: 3px 9px;
+  border: 1px solid currentColor;
+  border-radius: 5px;
+  background: #080e17f5;
+  color: #ffb09c;
+  font: 900 1rem ui-monospace, monospace;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: float-impact 1.3s ease-out both;
+}
+.impactFloat.heal { color: #a4fbc5; }
+@keyframes float-impact {
+  from { transform: translateY(8px) scale(0.8); opacity: 0; }
+  18%, 75% { opacity: 1; }
+  to { transform: translateY(-25px); opacity: 0; }
+}
+
+.battleTelemetry { align-items: start; margin-top: 9px; }
+.battleTelemetry details { flex: 1; }
+.battleTelemetry summary, .consoleHands summary {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #101c2a;
+  color: #c6d9e9;
+  font-size: 0.82rem;
+  font-weight: 750;
+  cursor: pointer;
+}
+.battleTelemetry summary span { margin-left: 8px; color: var(--team); }
+.battleTelemetry ol { padding: 6px 26px; color: #c1d2e2; font-size: 0.82rem; list-style: decimal; }
+.consoleHands, .combatConsole .rulesGuide { margin-top: 9px; }
+.consoleLoading { padding: 20px; color: var(--muted); }
+.combatConsole :focus-visible { outline: 2px solid #ffe29a; outline-offset: 3px; }
+
+@media (max-width: 900px) {
+  .launchCards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .launchCards .handChoiceCard .frameHero { aspect-ratio: 1.1; }
+  .fleetCards { padding-right: 0; }
+}
+
+@media (max-width: 650px) {
+  .consoleHeader { flex-wrap: wrap; padding-block: 11px; gap: 8px; }
+  .consoleTools > button, .consoleSettings summary { min-height: 34px; padding: 6px 9px; }
+  .launchHead, .launchFooter { align-items: start; flex-direction: column; }
+  .launchHead { margin-bottom: 16px; }
+  .launchCards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; }
+  .stageHeading { padding: 11px 10px 0; }
+  .fleetRows { padding: 7px; }
+  .fleetRow { grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 6px 4px 10px; }
+  .fleetInfo { display: flex; align-items: center; gap: 8px; }
+  .fleetInfo .fleetBadge { width: 25px; height: 25px; }
+  .fleetCards { flex-wrap: wrap; }
+  .fleetCard { flex: 0 1 calc((100% - 14px) / 3); }
+  .fleetCard .frameTitle strong { font-size: 0.67rem; }
+  .combatControls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .combatControls > .playerPool.playerB { grid-column: 2; }
+  .commandDeck { grid-column: 1 / -1; grid-row: 2; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .combatConsole *, .combatConsole *::before, .combatConsole *::after { animation: none !important; transition: none !important; }
+}
+
