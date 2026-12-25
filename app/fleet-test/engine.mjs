@@ -27,7 +27,7 @@ CARD_TYPES.push(
 function shuffled(g,values){const result=[...values];for(let i=result.length-1;i>0;i--){const j=Math.floor(random(g)*(i+1));[result[i],result[j]]=[result[j],result[i]];}return result;}
 export function newBattle(mode="solo",defender="B"){return createGame(globalThis.crypto.randomUUID(),mode,defender,"random");}
 export const DEMO_FLOW = [
- {n:1,title:"Значки задают общий бросок",what:"В начале каждого раунда значки живых кораблей определяют бросок в общий пул игрока. Значения 1–3, как в основной игре."},
+ {n:1,title:"Значки задают общий бросок",what:"В начале боя значки кораблей определяют один бросок в общий пул игрока на все три раунда. Значения 1–3, как в основной игре. Кубы не перебрасываются между раундами."},
  {n:2,title:"Одна тактика на раунд",what:"Каждый флот выбирает одну тактику взакрытую или пропускает. Обе карты раскрываются и применяются после обоих выборов. Эффект действует на весь флот. Тактики не являются модулями и не назначаются кораблям."},
  {n:3,title:"Каждый корабль ходит сам",what:"Все живые корабли активируются по инициативе слева направо, даже без тактик. При равной инициативе первым ходит обороняющийся."},
  {n:4,title:"Две способности",what:"В свой ход выбери дешёвую способность (обычно сумма 3+ одного типа), сильную (8+ или отдельные суммы типов) либо пропусти. Одна способность завершает активацию."},
@@ -45,13 +45,26 @@ export const victoryPoints=f=>aliveUnits(f).reduce((s,u)=>s+u.glory,0);
 export const turnOf=g=>g.phase==="activate"?g.queue[g.index]||null:null;
 function msg(g,text) {g.log.unshift(text);g.log=g.log.slice(0,60);}
 export function initiative(g,side,u) {return u.initiative+(u.roundInitiative||0)+g.fleets[side].initiativeBonus;}
-function reroll(g) {
+function resetRound(g) {
  g.lastHit=null;g.pending=null;
  for(const side of ["A","B"]) {
   const f=g.fleets[side];for(const u of f.units){u.shield=0;u.roundInitiative=0;} f.shield=0;f.initiativeBonus=0;f.extraUsed=false;
-  // Ship dice have stable identities, so a burned die cannot reappear next round.
-  f.dice=aliveUnits(f).flatMap(u=>UNIT_TYPES[u.role].dice.map((type,i)=>({id:u.id+"-d"+i,type,source:u.id,value:0,spent:false})))
-   .filter(d=>!f.burned.includes(d.id)).map(d=>({...d,value:face(g)}));
+ }
+}
+function rollBattleDice(g) {
+ resetRound(g);
+ for(const side of ["A","B"]) {
+  const f=g.fleets[side];
+  // One roll for the whole battle. Ship dice keep stable identities so a burned die cannot return.
+  f.dice=f.units.flatMap(u=>UNIT_TYPES[u.role].dice.map((type,i)=>({id:u.id+"-d"+i,type,source:u.id,value:face(g),spent:false})));
+ }
+}
+function keepBattleDice(g) {
+ resetRound(g);
+ for(const side of ["A","B"]) {
+  const f=g.fleets[side];
+  // Keep the opening roll, including dice of destroyed ships. Tactic bonus dice last one round.
+  f.dice=f.dice.filter(d=>d.source&&!f.burned.includes(d.id)).map(d=>({...d,spent:false}));
  }
 }
 export function createGame(seed="battle-01",mode="solo",defender="B",scenario="fixed") {
@@ -65,7 +78,7 @@ export function createGame(seed="battle-01",mode="solo",defender="B",scenario="f
   const cards=[...tactics,...CARD_TYPES.filter(c=>c.timing!=="tactic")];
   g.fleets[side]={name:side==="A"?"Лига Ориона":"Гегемония",units:roles.map(role=>({id:side+"-"+role,role,hp:UNIT_TYPES[role].hp,maxHp:UNIT_TYPES[role].hp,initiative:UNIT_TYPES[role].initiative,glory:UNIT_TYPES[role].glory,shield:0})),dice:[],burned:[],shield:0,initiativeBonus:0,extraUsed:false,hand:cards.map(c=>({...structuredClone(c),id:side+"-"+c.id,type:c.id})),played:[]};
  }
- reroll(g);msg(g,"Раунд 1: корабли бросили свои кубы. Каждый флот может сыграть одну тактику.");return g;
+ rollBattleDice(g);msg(g,"Раунд 1: корабли бросили кубы на весь бой. Каждый флот может сыграть одну тактику из руки.");return g;
 }
 export function availableDice(g,side) {return g.fleets[side].dice.filter(d=>!d.spent);}
 export function canPay(dice,cost) {return Object.entries(cost).every(([type,n])=>dice.filter(d=>d.type===type).reduce((s,d)=>s+d.value,0)>=n);}
@@ -122,8 +135,8 @@ function advance(g) {
  if(g.round>=3){finish(g);return;}
  const expired=["A","B"].map(side=>({side,personal:g.fleets[side].units.reduce((sum,u)=>sum+(u.shield||0),0),fleet:g.fleets[side].shield})).filter(x=>x.personal+x.fleet>0);
  for(const x of expired)msg(g,g.fleets[x.side].name+": в конце раунда истекли временные щиты (личные "+x.personal+", флот "+x.fleet+").");
- g.round++;g.tacticChoices={};g.phase="draft";g.drafting="A";g.queue=[];g.index=0;reroll(g);
- msg(g,"Раунд "+g.round+": живые корабли заново бросили свои кубы. Сожжённые кубы не возвращаются.");
+ g.round++;g.tacticChoices={};g.phase="draft";g.drafting="A";g.queue=[];g.index=0;keepBattleDice(g);
+ msg(g,"Раунд "+g.round+": кубы остаются с броска начала боя. Сожжённые кубы не возвращаются.");
 }
 function next(g) {g.index++;advance(g);}
 // Resolve exactly one hit. Reaction absorption happens before persistent shields.
